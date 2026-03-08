@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Memory Graph Explorer</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.24.0/cytoscape.min.js"></script>
+
+<style>
+
+body{
+background:#121212;
+color:white;
+font-family:Arial;
+margin:20px;
+}
+
+h2{
+color:#4dd0e1;
+}
+
+input{
+padding:8px;
+border-radius:6px;
+border:none;
+margin-right:10px;
+}
+
+button{
+padding:8px 14px;
+background:#4dd0e1;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+button:hover{
+background:#26c6da;
+}
+
+#container{
+display:flex;
+gap:20px;
+}
+
+#cy{
+width:75%;
+height:700px;
+border:1px solid #333;
+background:#1e1e1e;
+}
+
+#panel{
+width:25%;
+background:#1e1e1e;
+padding:15px;
+border:1px solid #333;
+overflow-y:auto;
+}
+
+#details{
+font-size:14px;
+line-height:1.6;
+color:#e0e0e0;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<h2>Memory Graph Explorer</h2>
+
+<input type="text" id="entityInput" placeholder="Enter entity (example: EnronCredit)">
+<button onclick="loadGraph()">Search</button>
+
+<br><br>
+
+<div id="container">
+
+<div id="cy"></div>
+
+<div id="panel">
+<h3>Node Details</h3>
+<div id="details">
+Click a node to view full text.
+</div>
+</div>
+
+</div>
+
+
+<script>
+
+let cy;
+
+function loadGraph(){
+
+const entity=document.getElementById("entityInput").value;
+
+fetch("/graph",{
+method:"POST",
+body:new URLSearchParams({entity_name:entity})
+})
+
+.then(res=>res.json())
+
+.then(data=>{
+
+if(cy){
+cy.destroy();
+}
+
+cy=cytoscape({
+
+container:document.getElementById("cy"),
+
+elements:data.nodes.concat(data.edges),
+
+style:[
+
+{
+selector:'node[type="entity"]',
+style:{
+'background-color':'#42a5f5',
+'label':'data(label)',
+'width':65,
+'height':65,
+'font-size':14,
+'text-valign':'center',
+'text-halign':'center',
+'color':'white'
+}
+},
+
+{
+selector:'node[type="claim"]',
+style:{
+'background-color':'#ff7043',
+'label':'data(label)',
+'width':45,
+'height':45,
+'font-size':10,
+'text-wrap':'wrap',
+'text-max-width':100,
+'color':'white'
+}
+},
+
+{
+selector:'node[type="evidence"]',
+style:{
+'background-color':'#66bb6a',
+'label':'data(label)',
+'width':35,
+'height':35,
+'font-size':8,
+'text-wrap':'wrap',
+'text-max-width':90,
+'color':'white'
+}
+},
+
+{
+selector:'edge',
+style:{
+'width':2,
+'line-color':'#888',
+'target-arrow-color':'#888',
+'target-arrow-shape':'triangle'
+}
+}
+
+],
+
+layout:{
+name:'cose',
+idealEdgeLength:120,
+nodeRepulsion:400000
+}
+
+});
+
+
+/* Click node → show full text */
+
+cy.on('tap','node',function(evt){
+
+let node=evt.target;
+
+let label=node.data('label');
+let full=node.data('full_text') || label;
+let type=node.data('type');
+
+document.getElementById("details").innerHTML=
+"<div style='font-size:18px;font-weight:bold;margin-bottom:10px'>"+type.toUpperCase()+"</div>"+
+"<div>"+full+"</div>";
+
+});
+
+
+/* Hover preview */
+
+cy.on('mouseover','node',function(evt){
+
+let node=evt.target;
+node.style('border-width',3);
+node.style('border-color','#ffffff');
+
+});
+
+cy.on('mouseout','node',function(evt){
+
+let node=evt.target;
+node.style('border-width',0);
+
+});
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
